@@ -868,6 +868,14 @@
       "intro": "Create the user to sign in from other devices. On trusted networks (by default, this computer) you can also get in without it.",
       "submit": "Create user"
     },
+    "sso": {
+      "submit": "Sign in with {{name}}",
+      "errors": {
+        "unavailable": "{{name}} cannot be reached. Try again in a moment; the server log has the details.",
+        "not_allowed": "Your {{name}} account is not allowed to use Game Vault.",
+        "failed": "Signing in with {{name}} did not finish. Try again."
+      }
+    },
     "notAllowed": {
       "title": "Access not authorised",
       "noUser": "No user has been created yet. Open Game Vault from a trusted network (by default, the computer running it, at http://127.0.0.1:8080) and create one in System → Security."
@@ -879,7 +887,7 @@
     "youAre": "You are signed in as {{name}}.",
     "methods": {
       "trusted": "trusted network, no sign-in",
-      "session": "password"
+      "session": "password or single sign-on"
     },
     "authentication": {
       "label": "Authentication",

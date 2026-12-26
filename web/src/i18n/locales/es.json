@@ -868,6 +868,14 @@
       "intro": "Crea el usuario para entrar desde otros dispositivos. En las redes de confianza (por defecto, este ordenador) también puedes entrar sin él.",
       "submit": "Crear usuario"
     },
+    "sso": {
+      "submit": "Entrar con {{name}}",
+      "errors": {
+        "unavailable": "No se puede contactar con {{name}}. Inténtalo de nuevo en un momento; el registro del servidor tiene los detalles.",
+        "not_allowed": "Tu cuenta de {{name}} no tiene permiso para usar Game Vault.",
+        "failed": "No se ha completado el inicio de sesión con {{name}}. Inténtalo de nuevo."
+      }
+    },
     "notAllowed": {
       "title": "Acceso no autorizado",
       "noUser": "Todavía no se ha creado ningún usuario. Abre Game Vault desde una red de confianza (por defecto, el ordenador donde se ejecuta, en http://127.0.0.1:8080) y créalo en Sistema → Seguridad."
@@ -879,7 +887,7 @@
     "youAre": "Has iniciado sesión como {{name}}.",
     "methods": {
       "trusted": "red de confianza, sin iniciar sesión",
-      "session": "contraseña"
+      "session": "contraseña o inicio de sesión único"
     },
     "authentication": {
       "label": "Autenticación",

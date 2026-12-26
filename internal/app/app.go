@@ -22,6 +22,7 @@ import (
 	"gamevault/internal/adapters/outbound/gamedata"
 	"gamevault/internal/adapters/outbound/imagefetch"
 	"gamevault/internal/adapters/outbound/logfile"
+	"gamevault/internal/adapters/outbound/oidc"
 	"gamevault/internal/adapters/outbound/passwordhash"
 	"gamevault/internal/adapters/outbound/photostore"
 	"gamevault/internal/adapters/outbound/sqlite"
@@ -247,8 +248,15 @@ func Build(ctx context.Context, cfg config.Config, db *sqlite.DB, logFiles *logf
 
 	// The saved certificate setting must be applied before any background job starts: until then
 	// requests would ignore it.
-	authSvc := auth.NewService(sqlite.NewAuthRepository(db), settingsRepo, o.hasher, o.certs, now, log,
-		auth.WithEvents(notifySvc))
+	authOpts := []auth.Option{auth.WithEvents(notifySvc)}
+	if cfg.OIDC.Enabled() {
+		authOpts = append(authOpts, auth.WithSingleSignOn(oidc.New(cfg.OIDC), cfg.OIDC.Name, domainauth.AccessRule{
+			Users:  cfg.OIDC.AllowedUsers,
+			Groups: cfg.OIDC.AllowedGroups,
+		}))
+	}
+
+	authSvc := auth.NewService(sqlite.NewAuthRepository(db), settingsRepo, o.hasher, o.certs, now, log, authOpts...)
 	if cfg.ResetAuth {
 		if err := authSvc.ResetAuthentication(ctx); err != nil {
 			return nil, fmt.Errorf("resetting authentication: %w", err)

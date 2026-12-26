@@ -339,6 +339,13 @@ func (p testPlugins) Connectors() []notify.Connector { return p.connectors }
 func newServer(t *testing.T, p sync.Provider, opts ...app.Option) clients {
 	t.Helper()
 
+	return newServerWithOIDC(t, config.OIDC{}, p, opts...)
+}
+
+// newServerWithOIDC is newServer with single sign-on.
+func newServerWithOIDC(t *testing.T, sso config.OIDC, p sync.Provider, opts ...app.Option) clients {
+	t.Helper()
+
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 
@@ -362,6 +369,7 @@ func newServer(t *testing.T, p sync.Provider, opts ...app.Option) clients {
 	vault, err := app.Build(ctx, config.Config{
 		ConfigDir:  dir,
 		BackupKeep: 3,
+		OIDC:       sso,
 	}, db, logFiles, log, append([]app.Option{
 		app.WithPlugins(testPlugins{
 			sources:    []sync.Provider{p},

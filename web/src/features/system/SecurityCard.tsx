@@ -106,15 +106,15 @@ export default function SecurityCard() {
       </form>
 
       <h3>{t('security.user.title')}</h3>
-      <UserForm hasUser={data.hasUser} username={data.username} signedIn={principal.method === 'session'} onDone={async () => { await load(); await refresh(); }} />
+      <UserForm hasUser={data.hasUser} username={data.username} askCurrent={data.hasPassword && principal.method === 'session'} onDone={async () => { await load(); await refresh(); }} />
       <AccessTokens />
     </section>
   );
 }
 
 /** Creates the user, or changes its name and password. */
-function UserForm({ hasUser, username: initial, signedIn, onDone }: {
-  hasUser: boolean; username: string; signedIn: boolean; onDone: () => void;
+function UserForm({ hasUser, username: initial, askCurrent, onDone }: {
+  hasUser: boolean; username: string; askCurrent: boolean; onDone: () => void;
 }) {
   const { t } = useTranslation();
   const [username, setUsername] = useState(initial);
@@ -150,7 +150,7 @@ function UserForm({ hasUser, username: initial, signedIn, onDone }: {
         {t('auth.username')}
         <input autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} required minLength={3} />
       </label>
-      {hasUser && signedIn && (
+      {hasUser && askCurrent && (
         <label>
           {t('security.user.current')}
           <input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />

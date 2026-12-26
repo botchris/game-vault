@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { authClient, errorMessage, UNAUTHENTICATED_EVENT } from '../../api/client';
+import { authClient, baseUrl, errorMessage, UNAUTHENTICATED_EVENT } from '../../api/client';
 import { Alert, LanguageSwitcher } from '../../components/ui';
 import type { GetAuthStatusResponse, Principal } from '../../gen/gamevault/v1/auth_pb';
 import { passwordLongEnough } from '../../lib/password';
@@ -57,7 +57,8 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   if (status.canSetup) return <Screen><CredentialsForm mode="setup" onDone={refresh} /></Screen>;
   return (
     <Screen>
-      {status.setupRequired ? (
+      {status.ssoName && <SingleSignOn name={status.ssoName} />}
+      {status.setupRequired ? !status.ssoName && (
         <div className="card">
           <h2>{t('auth.notAllowed.title')}</h2>
           <p>{t('auth.notAllowed.noUser')}</p>
@@ -78,6 +79,37 @@ function Screen({ children }: { children: ReactNode }) {
         <LanguageSwitcher />
       </header>
       {children}
+    </div>
+  );
+}
+
+const SSO_ERRORS = ['unavailable', 'not_allowed', 'failed'];
+
+/** Why the last single sign-on failed: the server sends the browser back with the reason in the address. */
+function takeSsoError(): string {
+  const url = new URL(window.location.href);
+  const reason = url.searchParams.get('sso_error');
+  if (!reason) return '';
+  return SSO_ERRORS.includes(reason) ? reason : 'failed';
+}
+
+/** Signs in through the provider configured on the server. It is a link: the browser leaves the app. */
+function SingleSignOn({ name }: { name: string }) {
+  const { t } = useTranslation();
+  const [error] = useState(takeSsoError);
+
+  // Reloading the page must not show an old error again.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('sso_error')) return;
+    url.searchParams.delete('sso_error');
+    window.history.replaceState(window.history.state, '', url);
+  }, []);
+
+  return (
+    <div className="card auth-form">
+      {error && <Alert tone="error">{t(`auth.sso.errors.${error}`, { name })}</Alert>}
+      <a className="button primary" href={`${baseUrl}/auth/oidc/login`}>{t('auth.sso.submit', { name })}</a>
     </div>
   );
 }

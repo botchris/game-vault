@@ -20,7 +20,7 @@ Everything lives in one folder (`config/`, or the `/config` volume in Docker):
 - **The database** (`gamevault.db`, SQLite): your catalog, your CD keys, and the credentials of the
   stores and services you connect (session cookies, refresh tokens, API keys). These credentials
   are stored **as they are, not encrypted**: whoever can read this folder can use your accounts.
-- **Your password**, if you create a user: only a bcrypt hash.
+- **Your password**, if you set one: only a bcrypt hash.
 - **Access tokens** for the browser extension: only their SHA-256 hash.
 - **Box art, images and the photos of your copies**, and the **logs** (which never contain
   credentials) and **daily backups** (which contain the database, so the same credentials).
@@ -35,6 +35,8 @@ Keep this folder private, back it up somewhere only you can read, and never shar
   (192.168.x.x, 10.x.x.x…) without a password until you change that in **System → Security**.
 - **In System → Security** you create the one user and choose whether a password is required
   everywhere or only outside your trusted networks.
+- **Single sign-on** (OpenID Connect, off by default) lets in only the groups or users you list, all of
+  them as the one user. See "Single sign-on" in [docs/technical.md](docs/technical.md).
 - **Never trusted, whatever the settings:** requests that come through a proxy (they carry
   forwarding headers), and requests that address Game Vault by a host name instead of an IP
   address. The first rule keeps a proxied caller from looking local; the second stops DNS rebinding

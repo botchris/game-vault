@@ -12,6 +12,7 @@ export default defineConfig({
     proxy: {
       '/gamevault.v1.': backend,
       '/media/': backend,
+      '/auth/': backend,
     },
   },
   build: { outDir: 'dist', emptyOutDir: true },

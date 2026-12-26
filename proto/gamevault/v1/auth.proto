@@ -8,7 +8,7 @@ import "google/protobuf/timestamp.proto";
 
 // Principal is the authenticated caller.
 message Principal {
-  // "trusted" (a trusted network, no sign-in) or "session" (signed in with the password). Never
+  // "trusted" (a trusted network, no sign-in) or "session" (signed in with the password or single sign-on). Never
   // "token": access tokens cannot call AuthService, so they never see a Principal. The server
   // sends no other value.
   string method = 1;
@@ -38,6 +38,9 @@ message GetAuthStatusResponse {
   bool can_setup = 3;
   // The request comes straight from a trusted network.
   bool trusted = 6;
+  // The single sign-on provider's name for the sign-in button; empty when single sign-on is off.
+  // Signing in with it starts at /auth/oidc/login, in the browser.
+  string sso_name = 7;
 }
 
 // SetupRequest creates the user. Only accepted from a trusted network.
@@ -80,6 +83,9 @@ message GetAuthSettingsResponse {
   // saved trusted network already contains it.
   string client_address = 5;
   bool client_in_trusted_networks = 6;
+  // Whether the user has a password. One created by single sign-on has none until it is set, and
+  // ChangePassword then needs no current_password.
+  bool has_password = 7;
 }
 
 message UpdateAuthSettingsRequest {
