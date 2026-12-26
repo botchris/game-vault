@@ -1,6 +1,7 @@
 // Package auth holds access control: who may use Game Vault and how they are recognized.
 //
-// There is one user with a password. Authentication is either required for everyone, or not
+// There is one user, who signs in with a password or through a single sign-on provider (see
+// Identity). Authentication is either required for everyone, or not
 // required for requests from trusted networks (by default only this computer). Requests that
 // come through a proxy, or that name the server by a host name instead of an address, never count
 // as coming from a trusted network.
@@ -29,6 +30,9 @@ var (
 	ErrSetupDone       = errkind.New(errkind.AlreadyExists, "a user already exists")
 	ErrSetupNotTrusted = errkind.New(errkind.PermissionDenied, "the user can only be created from a trusted network (by default, the computer running Game Vault; in Docker, your local network)")
 	ErrTooManyAttempts = errkind.New(errkind.Exhausted, "too many failed attempts; wait a few minutes")
+	ErrSSOOff          = errkind.New(errkind.Precondition, "single sign-on is not configured")
+	ErrSSOFailed       = errkind.New(errkind.Unauthenticated, "the single sign-on provider did not confirm who you are; try again")
+	ErrSSONotAllowed   = errkind.New(errkind.PermissionDenied, "this account is not allowed to use Game Vault")
 	ErrLockout         = errkind.New(errkind.Precondition, "create a user before making authentication required, or you would lock yourself out")
 )
 
@@ -188,7 +192,7 @@ type Method string
 // Values of Method.
 const (
 	MethodTrusted Method = "trusted" // from a trusted network, no sign-in
-	MethodSession Method = "session" // signed in with the password
+	MethodSession Method = "session" // signed in, with the password or single sign-on
 	MethodToken   Method = "token"   // an access token: it may only look up what the user owns
 )
 
@@ -206,12 +210,20 @@ type Principal struct {
 
 // User is the account for username/password login.
 type User struct {
-	ID           string
-	Username     string
+	ID       string
+	Username string
+
+	// PasswordHash is empty when the user was created by single sign-on and set no password.
 	PasswordHash string
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
 }
+
+// HasPassword reports whether the user can sign in with a password.
+func (u User) HasPassword() bool { return u.PasswordHash != "" }
+
+// maxUsername is the longest username, in characters; reUsername repeats it.
+const maxUsername = 32
 
 var reUsername = regexp.MustCompile(`^[a-zA-Z0-9._-]{3,32}$`)
 
@@ -250,7 +262,7 @@ func ValidatePassword(password string) error {
 	return nil
 }
 
-// NewUser creates a user from an already hashed password.
+// NewUser creates a user from an already hashed password, or an empty hash for a user without one.
 func NewUser(username, hash string, now time.Time) User {
 	return User{
 		ID:           uuid.Must(uuid.NewV7()).String(),

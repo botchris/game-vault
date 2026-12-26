@@ -149,7 +149,8 @@ Game Vault only listens on this computer (`127.0.0.1`), and on this computer you
 password. To use it from other devices, create a user in **System → Security**; there you can also
 make the password required everywhere, or let in your home network without one. To scan barcodes
 from your phone, open Game Vault through HTTPS (the camera requires it), e.g. behind a reverse
-proxy. Forgot the password? Start Game Vault with `-reset-auth`.
+proxy. Forgot the password? Start Game Vault with `-reset-auth`. You can also sign in
+through your own [OpenID Connect provider](docs/technical.md#single-sign-on-openid-connect).
 
 The store sign-ins in the database are not encrypted: read [SECURITY.md](SECURITY.md) for what is
 stored, how access works, how to run Game Vault safely and how to report a security problem.

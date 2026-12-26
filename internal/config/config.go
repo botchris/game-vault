@@ -35,6 +35,9 @@ type Config struct {
 	// the config needs it: renewing a credential that rotates (Ubisoft, Epic, GOG…) in the copy
 	// invalidates the one the real server holds.
 	NoUnattended bool
+
+	// OIDC is the single sign-on provider (off by default).
+	OIDC OIDC
 }
 
 // DatabasePath is the SQLite file inside ConfigDir.
@@ -89,6 +92,10 @@ func Load(args []string) (Config, error) {
 	fs.BoolVar(&c.ResetAuth, "reset-auth", false, "on start, stop requiring sign-in from trusted networks (forgotten password)")
 
 	if err := fs.Parse(args); err != nil {
+		return c, err
+	}
+
+	if c.OIDC, err = loadOIDC(); err != nil {
 		return c, err
 	}
 

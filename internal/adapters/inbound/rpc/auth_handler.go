@@ -58,6 +58,7 @@ func (h *AuthHandler) GetAuthStatus(ctx context.Context, _ *connect.Request[pb.G
 		SetupRequired: st.SetupRequired,
 		CanSetup:      st.CanSetup,
 		Trusted:       st.Trusted,
+		SsoName:       st.SSOName,
 	}), nil
 }
 
@@ -151,7 +152,7 @@ func (h *AuthHandler) GetAuthSettings(ctx context.Context, _ *connect.Request[pb
 		ClientInTrustedNetworks: s.Contains(r.ClientIP),
 	}
 	if u, err := h.auth.User(ctx); err == nil {
-		out.HasUser, out.Username = true, u.Username
+		out.HasUser, out.Username, out.HasPassword = true, u.Username, u.HasPassword()
 	} else if !errors.Is(err, auth.ErrNotFound) {
 		return nil, toConnectError(err)
 	}

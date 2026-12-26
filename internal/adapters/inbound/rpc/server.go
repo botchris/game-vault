@@ -15,6 +15,7 @@ import (
 
 	appauth "gamevault/internal/application/auth"
 	"gamevault/internal/application/media"
+	"gamevault/internal/config"
 	"gamevault/internal/gen/gamevault/v1/gamevaultv1connect"
 )
 
@@ -97,6 +98,8 @@ func NewHTTPHandler(h Handlers, opts Options) http.Handler {
 	mux.Handle(gamevaultv1connect.NewCatalogServiceHandler(h.Catalog, ic))
 	mux.Handle(gamevaultv1connect.NewNotificationServiceHandler(h.Notifications, ic))
 	mux.Handle(gamevaultv1connect.NewOwnershipServiceHandler(h.Ownership, ic, connect.WithReadMaxBytes(ownershipMaxBytes)))
+	mux.Handle("GET "+ssoLoginPath, ssoLoginHandler(h.AuthService, log))
+	mux.Handle("GET "+config.OIDCCallbackPath, ssoCallbackHandler(h.AuthService, log))
 	mux.Handle("GET /media/covers/{id}", coverHandler(h.Covers))
 	mux.Handle("GET /media/covers/{id}/{system...}", coverHandler(h.Covers))
 	mux.Handle("GET /media/proxy", imageProxyHandler(h.Proxy))

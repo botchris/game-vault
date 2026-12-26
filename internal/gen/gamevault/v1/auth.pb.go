@@ -25,7 +25,7 @@ const (
 // Principal is the authenticated caller.
 type Principal struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// "trusted" (a trusted network, no sign-in) or "session" (signed in with the password). Never
+	// "trusted" (a trusted network, no sign-in) or "session" (signed in with the password or single sign-on). Never
 	// "token": access tokens cannot call AuthService, so they never see a Principal. The server
 	// sends no other value.
 	Method        string `protobuf:"bytes,1,opt,name=method,proto3" json:"method,omitempty"`
@@ -190,7 +190,10 @@ type GetAuthStatusResponse struct {
 	// No user exists and the caller is on a trusted network, so it may create it.
 	CanSetup bool `protobuf:"varint,3,opt,name=can_setup,json=canSetup,proto3" json:"can_setup,omitempty"`
 	// The request comes straight from a trusted network.
-	Trusted       bool `protobuf:"varint,6,opt,name=trusted,proto3" json:"trusted,omitempty"`
+	Trusted bool `protobuf:"varint,6,opt,name=trusted,proto3" json:"trusted,omitempty"`
+	// The single sign-on provider's name for the sign-in button; empty when single sign-on is off.
+	// Signing in with it starts at /auth/oidc/login, in the browser.
+	SsoName       string `protobuf:"bytes,7,opt,name=sso_name,json=ssoName,proto3" json:"sso_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -251,6 +254,13 @@ func (x *GetAuthStatusResponse) GetTrusted() bool {
 		return x.Trusted
 	}
 	return false
+}
+
+func (x *GetAuthStatusResponse) GetSsoName() string {
+	if x != nil {
+		return x.SsoName
+	}
+	return ""
 }
 
 // SetupRequest creates the user. Only accepted from a trusted network.
@@ -663,8 +673,11 @@ type GetAuthSettingsResponse struct {
 	// saved trusted network already contains it.
 	ClientAddress           string `protobuf:"bytes,5,opt,name=client_address,json=clientAddress,proto3" json:"client_address,omitempty"`
 	ClientInTrustedNetworks bool   `protobuf:"varint,6,opt,name=client_in_trusted_networks,json=clientInTrustedNetworks,proto3" json:"client_in_trusted_networks,omitempty"`
-	unknownFields           protoimpl.UnknownFields
-	sizeCache               protoimpl.SizeCache
+	// Whether the user has a password. One created by single sign-on has none until it is set, and
+	// ChangePassword then needs no current_password.
+	HasPassword   bool `protobuf:"varint,7,opt,name=has_password,json=hasPassword,proto3" json:"has_password,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetAuthSettingsResponse) Reset() {
@@ -728,6 +741,13 @@ func (x *GetAuthSettingsResponse) GetClientAddress() string {
 func (x *GetAuthSettingsResponse) GetClientInTrustedNetworks() bool {
 	if x != nil {
 		return x.ClientInTrustedNetworks
+	}
+	return false
+}
+
+func (x *GetAuthSettingsResponse) GetHasPassword() bool {
+	if x != nil {
+		return x.HasPassword
 	}
 	return false
 }
@@ -1163,12 +1183,13 @@ const file_gamevault_v1_auth_proto_rawDesc = "" +
 	"\x0eauthentication\x18\x04 \x01(\tR\x0eauthentication\x12)\n" +
 	"\x10trusted_networks\x18\x05 \x03(\tR\x0ftrustedNetworks\x125\n" +
 	"\x16certificate_validation\x18\x06 \x01(\tR\x15certificateValidation\"\x16\n" +
-	"\x14GetAuthStatusRequest\"\xac\x01\n" +
+	"\x14GetAuthStatusRequest\"\xc7\x01\n" +
 	"\x15GetAuthStatusResponse\x125\n" +
 	"\tprincipal\x18\x01 \x01(\v2\x17.gamevault.v1.PrincipalR\tprincipal\x12%\n" +
 	"\x0esetup_required\x18\x02 \x01(\bR\rsetupRequired\x12\x1b\n" +
 	"\tcan_setup\x18\x03 \x01(\bR\bcanSetup\x12\x18\n" +
-	"\atrusted\x18\x06 \x01(\bR\atrusted\"F\n" +
+	"\atrusted\x18\x06 \x01(\bR\atrusted\x12\x19\n" +
+	"\bsso_name\x18\a \x01(\tR\assoName\"F\n" +
 	"\fSetupRequest\x12\x1a\n" +
 	"\busername\x18\x01 \x01(\tR\busername\x12\x1a\n" +
 	"\bpassword\x18\x02 \x01(\tR\bpassword\"F\n" +
@@ -1186,13 +1207,14 @@ const file_gamevault_v1_auth_proto_rawDesc = "" +
 	"\x10current_password\x18\x02 \x01(\tR\x0fcurrentPassword\x12!\n" +
 	"\fnew_password\x18\x03 \x01(\tR\vnewPassword\"\x18\n" +
 	"\x16ChangePasswordResponse\"\x18\n" +
-	"\x16GetAuthSettingsRequest\"\xec\x01\n" +
+	"\x16GetAuthSettingsRequest\"\x8f\x02\n" +
 	"\x17GetAuthSettingsResponse\x126\n" +
 	"\bsettings\x18\x01 \x01(\v2\x1a.gamevault.v1.AuthSettingsR\bsettings\x12\x19\n" +
 	"\bhas_user\x18\x03 \x01(\bR\ahasUser\x12\x1a\n" +
 	"\busername\x18\x04 \x01(\tR\busername\x12%\n" +
 	"\x0eclient_address\x18\x05 \x01(\tR\rclientAddress\x12;\n" +
-	"\x1aclient_in_trusted_networks\x18\x06 \x01(\bR\x17clientInTrustedNetworks\"S\n" +
+	"\x1aclient_in_trusted_networks\x18\x06 \x01(\bR\x17clientInTrustedNetworks\x12!\n" +
+	"\fhas_password\x18\a \x01(\bR\vhasPassword\"S\n" +
 	"\x19UpdateAuthSettingsRequest\x126\n" +
 	"\bsettings\x18\x01 \x01(\v2\x1a.gamevault.v1.AuthSettingsR\bsettings\"T\n" +
 	"\x1aUpdateAuthSettingsResponse\x126\n" +

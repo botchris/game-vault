@@ -60,6 +60,9 @@ type Status struct {
 
 	// Trusted reports that the request comes straight from a trusted network.
 	Trusted bool
+
+	// SSOName is the single sign-on provider's name for the sign-in button, empty when it is off.
+	SSOName string
 }
 
 // Service exposes the auth use cases.
@@ -71,8 +74,8 @@ type Service struct {
 	now      port.Clock
 	log      *slog.Logger
 
-	// dummyHash is verified when the username does not exist, so the answer takes as long as for
-	// a real user and does not reveal which usernames exist.
+	// dummyHash is verified when the username does not exist or has no password, so the answer
+	// takes as long as for a real user and does not reveal which usernames exist.
 	dummyHash string
 
 	// logins counts failed password sign-ins and tokens unknown access tokens. They are apart so
@@ -85,6 +88,11 @@ type Service struct {
 	alerts addressFailures
 
 	events events.Publisher
+
+	// sso is the single sign-on provider, nil when it is off; ssoName and ssoRule go with it.
+	sso     IdentityProvider
+	ssoName string
+	ssoRule auth.AccessRule
 }
 
 // failureLog throttles one kind of credential: after maxFailures failures within failureWindow
@@ -153,7 +161,7 @@ type Option func(*Service)
 func WithEvents(p events.Publisher) Option { return func(s *Service) { s.events = p } }
 
 // NewService builds the service. It takes the clock and the hasher as parameters so tests control time
-// and avoid slow password hashing. Options: WithEvents.
+// and avoid slow password hashing. Options: WithEvents, WithSingleSignOn.
 func NewService(repo auth.Repository, settings auth.SettingsRepository, hash Hasher, certs CertificatePolicy, now port.Clock,
 	log *slog.Logger, opts ...Option) *Service {
 	dummy, _ := hash.Hash("timing-equalizer-not-a-password")
@@ -284,6 +292,7 @@ func (s *Service) Status(ctx context.Context, r auth.Request) (Status, error) {
 		SetupRequired: n == 0,
 		CanSetup:      n == 0 && trusted,
 		Trusted:       trusted,
+		SSOName:       s.ssoName,
 	}
 	if p, err := s.Authenticate(ctx, r); err == nil {
 		st.Principal = &p
@@ -339,8 +348,8 @@ func (s *Service) Login(ctx context.Context, r auth.Request, username, password 
 
 	u, err := s.repo.UserByUsername(ctx, username)
 
-	ok := err == nil && s.hash.Verify(u.PasswordHash, password)
-	if errors.Is(err, auth.ErrNotFound) {
+	ok := err == nil && u.HasPassword() && s.hash.Verify(u.PasswordHash, password)
+	if errors.Is(err, auth.ErrNotFound) || (err == nil && !u.HasPassword()) {
 		s.hash.Verify(s.dummyHash, password)
 	} else if err != nil {
 		return "", auth.Principal{}, err
@@ -495,7 +504,8 @@ func (s *Service) ChangePassword(ctx context.Context, p auth.Principal, username
 			return err
 		}
 
-		if !s.hash.Verify(u.PasswordHash, current) {
+		// A user created by single sign-on has no password yet: the session is enough to set one.
+		if u.HasPassword() && !s.hash.Verify(u.PasswordHash, current) {
 			return auth.ErrBadCredentials
 		}
 	case auth.MethodTrusted:

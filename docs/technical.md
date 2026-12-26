@@ -238,6 +238,35 @@ automatic, and an import never clears an override the copy already has.
 | `-reset-auth`        | —                           | off: on start, stop requiring sign-in on trusted networks (forgotten password) |
 | `-no-unattended`     | —                           | off: no scheduled scans, session keep-alives, price estimates or background details scan. For a server on a copy of the config: renewing a credential that rotates there kills the real server's |
 
+### Single sign-on (OpenID Connect)
+
+Game Vault can sign you in through an OpenID Connect provider (Authentik, Authelia, Keycloak, Pocket ID,
+Microsoft Entra ID, Google…) next to the username and password. It is set with environment variables
+only, since a secret in a flag would show in the list of processes:
+
+| Env var | Default | |
+|---|---|---|
+| `GAMEVAULT_OIDC_ISSUER` | none: single sign-on is off | The provider's issuer, whose `/.well-known/openid-configuration` is read on the first sign-in |
+| `GAMEVAULT_OIDC_CLIENT_ID` | required | |
+| `GAMEVAULT_OIDC_CLIENT_SECRET` | empty | Leave it out for a public client (PKCE is always used) |
+| `GAMEVAULT_OIDC_REDIRECT_URL` | required | Game Vault's address followed by `/auth/oidc/callback`; register the same one at the provider |
+| `GAMEVAULT_OIDC_ALLOWED_GROUPS` | none | Comma-separated values of the groups claim |
+| `GAMEVAULT_OIDC_ALLOWED_USERS` | none | Comma-separated subjects (`sub`) or email addresses, or `*` for everyone the provider signs in |
+| `GAMEVAULT_OIDC_NAME` | `SSO` | What the sign-in button calls the provider |
+| `GAMEVAULT_OIDC_SCOPES` | `openid profile email` | Separated by spaces; some providers need `groups` too |
+| `GAMEVAULT_OIDC_GROUPS_CLAIM` | `groups` | |
+
+- **Who gets in** must be said: without allowed groups or users Game Vault does not start. One match in
+  either list is enough. An email address counts only when the provider sends `email_verified`, and
+  `preferred_username` never does, because people can often change it. Entra ID sends no
+  `email_verified`: use groups or subjects there.
+- **There is still one user.** Everyone allowed signs in as that user, with full access. If there is
+  none, the first sign-in creates it, without a password; one can be set in **System → Security**.
+- Everything is read from the ID token (signature, issuer, audience, expiry and nonce are checked); the
+  provider's tokens are not kept. Removing someone at the provider stops new sign-ins, but a session
+  already open lasts up to 30 days: changing the password closes all of them.
+- Single sign-on does not turn off the password nor the trusted networks: see `-trusted-networks`.
+
 The log level and log rotation are set in the UI (**Logs** page) and stored in the database. The defaults are `info`, 10 MB per file, and 5 files kept.
 
 The web client calls the page's own origin. To point it at another backend, build it with `VITE_API_URL=https://host:port`.
